@@ -1,20 +1,8 @@
 import { httpRouter } from "convex/server";
-import { registerRoutes } from "convex-document-analysis";
-import { components } from "./_generated/api";
 
 const http = httpRouter();
 
-// Initialize the component
-
-// Register HTTP routes for the component
-// This will expose a GET endpoint at /comments/last that returns the most recent comment
-registerRoutes(http, components.documentAnalysis, {
-  pathPrefix: "/comments",
-});
-
-// You can also register routes at different paths
-// documentAnalysis.registerRoutes(http, {
-//   path: "/api/comments/latest",
-// });
+// HTTP routes can be added here if needed for webhooks or external integrations.
+// For now, the document analysis component doesn't require HTTP endpoints.
 
 export default http;
