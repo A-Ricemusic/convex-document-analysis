@@ -1,0 +1,11 @@
+---
+alwaysApply: true
+description: Enforce Bun as the sole package manager and runtime
+---
+
+# Package Manager & Runtime Policy
+
+- **Strict Requirement:** Use `bun` for all package management tasks, script executions, and project commands.
+- **Forbidden Tools:** Do not use `npm`, `pnpm`, or `yarn` under any circumstances.
+- **Commands:** Always provide commands using the bun syntax (e.g., `bun add`, `bun run`, `bun x`).
+- **File References:** If suggesting changes to lockfiles, only reference `bun.lockb`.
