@@ -1,26 +1,21 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { initConvexTest } from "./setup.test";
-import { api } from "./_generated/api";
+import { expect, test } from "vitest";
+import { convexTest } from "convex-test";
+import { api } from "./_generated/api.js";
+import schema from "./schema.js";
+import componentSchema from "../../src/component/schema.js";
 
-describe("example", () => {
-  beforeEach(async () => {
-    vi.useFakeTimers();
-  });
+const modules = import.meta.glob("./**/*.ts");
+const componentModules = import.meta.glob("../../src/component/**/*.ts");
 
-  afterEach(async () => {
-    vi.useRealTimers();
-  });
+test("getUploadUrl returns a URL string", async () => {
+  const t = convexTest(schema, modules);
+  t.registerComponent("documentAnalysis", componentSchema, componentModules);
 
-  test("addComment and listComments", async () => {
-    const t = initConvexTest();
-    const targetId = "test-subject-1";
-    const commentId = await t.mutation(api.example.addComment, {
-      text: "My comment",
-      targetId,
-    });
-    expect(commentId).toBeDefined();
-    const comments = await t.query(api.example.listComments, { targetId });
-    expect(comments).toHaveLength(1);
-    expect(comments[0].text).toBe("My comment");
-  });
+  const uploadUrl = await t.mutation(api.example.getUploadUrl, {});
+
+  expect(typeof uploadUrl).toBe("string");
+  expect(uploadUrl.length).toBeGreaterThan(0);
 });
+
+// Note: The analyze action requires actual OpenRouter API access,
+// so integration testing should be done manually or with mocked responses.
