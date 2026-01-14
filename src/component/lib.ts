@@ -18,24 +18,21 @@ export const generateUploadUrl = mutation({
  * Analyze a document using OpenRouter AI.
  * Currently supports images - sends the document URL to a vision model.
  * 
- * Note: API key is read from OPENROUTER_API_KEY environment variable to avoid
- * logging sensitive credentials in function arguments.
+ * Note: API key is passed as an argument but should never be logged or exposed.
  */
 export const analyzeDocument = action({
   args: {
     storageId: v.string(),
     prompt: v.string(),
     model: v.string(),
+    apiKey: v.string(),
   },
   returns: v.string(),
   handler: async (ctx, args) => {
-    // Read API key from environment variable (not from args to avoid logging)
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    // API key is passed as argument - do not log or expose it
+    const apiKey = args.apiKey;
     if (!apiKey) {
-      throw new Error(
-        "OPENROUTER_API_KEY environment variable is not set. " +
-          "Set it in your Convex dashboard or .env.local file."
-      );
+      throw new Error("API key is required");
     }
 
     // Get signed URL for the stored file
@@ -79,6 +76,22 @@ export const analyzeDocument = action({
       throw new Error(`Unexpected API response: ${JSON.stringify(data)}`);
     }
 
-    return data.choices[0].message.content;
+    // Validate content field before returning
+    const content = data.choices[0].message.content;
+    if (content === null || content === undefined) {
+      throw new Error(
+        `OpenRouter API returned null or undefined content: ${JSON.stringify(data)}`
+      );
+    }
+    if (typeof content !== "string") {
+      throw new Error(
+        `OpenRouter API returned invalid content type: ${typeof content}. Expected string.`
+      );
+    }
+    if (content.trim().length === 0) {
+      throw new Error("OpenRouter API returned empty content");
+    }
+
+    return content;
   },
 });
