@@ -1,91 +1,73 @@
 import { v } from "convex/values";
-import { httpActionGeneric } from "convex/server";
-import {
-  action,
-  internalMutation,
-  internalQuery,
-  mutation,
-  query,
-} from "./_generated/server.js";
-import { api, internal } from "./_generated/api.js";
-import schema from "./schema.js";
+import { action, mutation } from "./_generated/server.js";
+import type { Id } from "./_generated/dataModel.js";
 
-const commentValidator = schema.tables.comments.validator.extend({
-  _id: v.id("comments"),
-  _creationTime: v.number(),
-});
-
-export const list = query({
-  args: {
-    targetId: v.string(),
-    limit: v.optional(v.number()),
-  },
-  returns: v.array(commentValidator),
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("comments")
-      .withIndex("targetId", (q) => q.eq("targetId", args.targetId))
-      .order("desc")
-      .take(args.limit ?? 100);
+/**
+ * Generate an upload URL for storing a document in Convex storage.
+ * The returned URL can be used to upload a file via POST request.
+ */
+export const generateUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    return await ctx.storage.generateUploadUrl();
   },
 });
 
-export const getComment = internalQuery({
+/**
+ * Analyze a document using OpenRouter AI.
+ * Currently supports images - sends the document URL to a vision model.
+ */
+export const analyzeDocument = action({
   args: {
-    commentId: v.id("comments"),
-  },
-  returns: v.union(v.null(), commentValidator),
-  handler: async (ctx, args) => {
-    return await ctx.db.get("comments", args.commentId);
-  },
-});
-export const add = mutation({
-  args: {
-    text: v.string(),
-    userId: v.string(),
-    targetId: v.string(),
-  },
-  returns: v.id("comments"),
-  handler: async (ctx, args) => {
-    const commentId = await ctx.db.insert("comments", {
-      text: args.text,
-      userId: args.userId,
-      targetId: args.targetId,
-    });
-    return commentId;
-  },
-});
-export const updateComment = internalMutation({
-  args: {
-    commentId: v.id("comments"),
-    text: v.string(),
-  },
-  handler: async (ctx, args) => {
-    await ctx.db.patch("comments", args.commentId, { text: args.text });
-  },
-});
-
-export const translate = action({
-  args: {
-    commentId: v.id("comments"),
-    baseUrl: v.string(),
+    storageId: v.string(),
+    prompt: v.string(),
+    model: v.string(),
+    apiKey: v.string(),
   },
   returns: v.string(),
   handler: async (ctx, args) => {
-    const comment = (await ctx.runQuery(internal.lib.getComment, {
-      commentId: args.commentId,
-    })) as { text: string; userId: string } | null;
-    if (!comment) {
-      throw new Error("Comment not found");
+    // Get signed URL for the stored file
+    const url = await ctx.storage.getUrl(args.storageId as Id<"_storage">);
+    if (!url) {
+      throw new Error(`File not found: ${args.storageId}`);
     }
+
+    // Call OpenRouter API
     const response = await fetch(
-      `${args.baseUrl}/api/translate?english=${encodeURIComponent(comment.text)}`,
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${args.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: args.model,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: args.prompt },
+                { type: "image_url", image_url: { url } },
+              ],
+            },
+          ],
+        }),
+      }
     );
-    const data = await response.text();
-    await ctx.runMutation(internal.lib.updateComment, {
-      commentId: args.commentId,
-      text: data,
-    });
-    return data;
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+      throw new Error(`Unexpected API response: ${JSON.stringify(data)}`);
+    }
+
+    return data.choices[0].message.content;
   },
 });

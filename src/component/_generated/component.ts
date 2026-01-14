@@ -24,30 +24,17 @@ import type { FunctionReference } from "convex/server";
 export type ComponentApi<Name extends string | undefined = string | undefined> =
   {
     lib: {
-      add: FunctionReference<
-        "mutation",
+      analyzeDocument: FunctionReference<
+        "action",
         "internal",
-        { targetId: string; text: string; userId: string },
+        { apiKey: string; model: string; prompt: string; storageId: string },
         string,
         Name
       >;
-      list: FunctionReference<
-        "query",
+      generateUploadUrl: FunctionReference<
+        "mutation",
         "internal",
-        { limit?: number; targetId: string },
-        Array<{
-          _creationTime: number;
-          _id: string;
-          targetId: string;
-          text: string;
-          userId: string;
-        }>,
-        Name
-      >;
-      translate: FunctionReference<
-        "action",
-        "internal",
-        { baseUrl: string; commentId: string },
+        {},
         string,
         Name
       >;

@@ -2,9 +2,16 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  comments: defineTable({
-    text: v.string(),
-    userId: v.string(), // Note: you can't use v.id referring to external tables
-    targetId: v.string(),
-  }).index("targetId", ["targetId"]),
+  analysisJobs: defineTable({
+    storageId: v.string(),
+    prompt: v.string(),
+    model: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("failed")
+    ),
+    result: v.optional(v.string()),
+    error: v.optional(v.string()),
+  }),
 });
