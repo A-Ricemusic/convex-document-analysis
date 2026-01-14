@@ -4,7 +4,8 @@ import { DocumentAnalysis } from "convex-document-analysis";
 import { v } from "convex/values";
 
 // Initialize the document analysis client
-// Note: API key is passed at runtime from environment variables
+// Note: API key is read from OPENROUTER_API_KEY environment variable
+// in the component action handler to avoid logging sensitive credentials
 const docAnalysis = new DocumentAnalysis(components.documentAnalysis);
 
 /**
@@ -55,19 +56,9 @@ export const analyze = action({
   },
   returns: v.string(),
   handler: async (ctx, args) => {
-    // Read API key from environment at runtime
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        "OPENROUTER_API_KEY environment variable is not set. " +
-          "Add it to your .env.local file or set it in the Convex dashboard."
-      );
-    }
-
-    // Create client with the API key
-    const client = new DocumentAnalysis(components.documentAnalysis, {
-      OPENROUTER_API_KEY: apiKey,
-    });
+    // API key is read from environment variable in the component action handler
+    // to avoid logging sensitive credentials in function arguments
+    const client = new DocumentAnalysis(components.documentAnalysis);
 
     return await client.analyze(ctx, {
       storageId: args.storageId,

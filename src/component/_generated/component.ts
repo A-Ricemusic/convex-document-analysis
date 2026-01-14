@@ -27,7 +27,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       analyzeDocument: FunctionReference<
         "action",
         "internal",
-        { apiKey: string; model: string; prompt: string; storageId: string },
+        { model: string; prompt: string; storageId: string },
         string,
         Name
       >;

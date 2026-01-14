@@ -17,16 +17,27 @@ export const generateUploadUrl = mutation({
 /**
  * Analyze a document using OpenRouter AI.
  * Currently supports images - sends the document URL to a vision model.
+ * 
+ * Note: API key is read from OPENROUTER_API_KEY environment variable to avoid
+ * logging sensitive credentials in function arguments.
  */
 export const analyzeDocument = action({
   args: {
     storageId: v.string(),
     prompt: v.string(),
     model: v.string(),
-    apiKey: v.string(),
   },
   returns: v.string(),
   handler: async (ctx, args) => {
+    // Read API key from environment variable (not from args to avoid logging)
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        "OPENROUTER_API_KEY environment variable is not set. " +
+          "Set it in your Convex dashboard or .env.local file."
+      );
+    }
+
     // Get signed URL for the stored file
     const url = await ctx.storage.getUrl(args.storageId as Id<"_storage">);
     if (!url) {
@@ -39,7 +50,7 @@ export const analyzeDocument = action({
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${args.apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

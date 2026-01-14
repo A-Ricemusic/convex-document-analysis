@@ -37,18 +37,19 @@ type ActionCtx = Pick<
  * ```
  */
 export class DocumentAnalysis {
-  private apiKey?: string;
-
   constructor(
     public component: ComponentApi,
     options?: {
       /**
-       * OpenRouter API key. If not provided, will use process.env.OPENROUTER_API_KEY
+       * @deprecated API key is now read from OPENROUTER_API_KEY environment variable
+       * in the action handler to avoid logging sensitive credentials.
+       * This option is kept for backwards compatibility but is ignored.
        */
       OPENROUTER_API_KEY?: string;
     }
   ) {
-    this.apiKey = options?.OPENROUTER_API_KEY;
+    // API key is now read from environment variable in the action handler
+    // to prevent it from being logged in function arguments
   }
 
   /**
@@ -68,6 +69,9 @@ export class DocumentAnalysis {
    * @param args.prompt - The prompt to send to the AI model
    * @param args.model - The OpenRouter model to use (e.g., "anthropic/claude-sonnet-4")
    * @returns The AI's response text
+   * 
+   * Note: The API key is read from OPENROUTER_API_KEY environment variable
+   * in the action handler to avoid logging sensitive credentials.
    */
   async analyze(
     ctx: ActionCtx,
@@ -77,18 +81,12 @@ export class DocumentAnalysis {
       model: string;
     }
   ): Promise<string> {
-    const apiKey = this.apiKey ?? process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        "OPENROUTER_API_KEY is required. Pass it to the DocumentAnalysis constructor or set it as an environment variable."
-      );
-    }
-
+    // API key is read from environment variable in the action handler
+    // to prevent it from being logged in function arguments
     return await ctx.runAction(this.component.lib.analyzeDocument, {
       storageId: args.storageId,
       prompt: args.prompt,
       model: args.model,
-      apiKey,
     });
   }
 }
