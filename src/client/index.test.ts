@@ -1,36 +1,24 @@
-import { describe, expect, test } from "vitest";
-import { exposeApi } from "./index.js";
-import { anyApi, type ApiFromModules } from "convex/server";
-import { components, initConvexTest } from "./setup.test.js";
+import { expect, test } from "vitest";
+import { DocumentAnalysis } from "./index.js";
+import type { ComponentApi } from "../component/_generated/component.js";
 
-export const { add, list } = exposeApi(components.documentAnalysis, {
-  auth: async (ctx, _operation) => {
-    return (await ctx.auth.getUserIdentity())?.subject ?? "anonymous";
-  },
-  baseUrl: "https://pirate.monkeyness.com",
-});
+test("DocumentAnalysis constructor accepts component and options", () => {
+  // Mock component API structure
+  const mockComponent = {
+    lib: {
+      generateUploadUrl: {} as never,
+      analyzeDocument: {} as never,
+    },
+  } as ComponentApi;
 
-const testApi = (
-  anyApi as unknown as ApiFromModules<{
-    "index.test": {
-      add: typeof add;
-      list: typeof list;
-    };
-  }>
-)["index.test"];
+  // Test basic instantiation
+  const docAnalysis = new DocumentAnalysis(mockComponent);
+  expect(docAnalysis).toBeDefined();
+  expect(docAnalysis.component).toBe(mockComponent);
 
-describe("client tests", () => {
-  test("should be able to use client", async () => {
-    const t = initConvexTest().withIdentity({
-      subject: "user1",
-    });
-    const targetId = "test-subject-1";
-    await t.mutation(testApi.add, {
-      text: "My first comment",
-      targetId: targetId,
-    });
-    const comments = await t.query(testApi.list, { targetId });
-    expect(comments).toHaveLength(1);
-    expect(comments[0].text).toBe("My first comment");
+  // Test with API key option
+  const withKey = new DocumentAnalysis(mockComponent, {
+    OPENROUTER_API_KEY: "test-key",
   });
+  expect(withKey).toBeDefined();
 });
